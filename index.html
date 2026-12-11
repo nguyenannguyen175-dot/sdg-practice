@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDG Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a study tool
+   IDEA the UN SDG wheel and its 17 official goal colours
+   PICTURE a 17-segment wheel that fills with each goal's colour as you answer, score in the centre
+   COLOUR white ground, dark navy ink, each card takes its goal's official colour
+   TYPE Oswald (like the SDG icon lettering) + Inter
+   LAYOUT laptop: wheel left, large question card right; phone: slim wheel bar then card */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#14233a,#eef2f7);--soft:light-dark(#4f5d70,#a9b4c2);--line:light-dark(#dfe4ea,#2a3544);--panel:light-dark(#f4f6f9,#17212d);--ok:light-dark(#1f7a3a,#5fd38a);--part:light-dark(#9a6200,#f2b84b);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+h1{font:700 clamp(32px,4vw,46px)/1.05 Oswald,Impact,sans-serif;margin:0;letter-spacing:-.01em}
+.sub{color:var(--soft);margin:6px 0 0}
+.tabs{display:flex;gap:6px;background:var(--panel);padding:5px;border-radius:12px}
+.tabs button{font:600 15px Inter,sans-serif;border:0;background:transparent;color:var(--soft);padding:10px 16px;border-radius:9px;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+.practice{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:start}
+.side{position:sticky;top:16px}
+.wheel{width:100%;aspect-ratio:1}
+.wheel svg{width:100%;height:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--soft);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.card{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.top{color:#fff;padding:22px 26px;display:flex;align-items:center;gap:18px}
+.num{font:700 64px/1 Oswald,sans-serif}
+.tag{font:600 26px/1.1 Oswald,sans-serif}
+.kind{margin-left:auto;font-size:14px;font-weight:600;background:#ffffff2e;padding:6px 12px;border-radius:99px;white-space:nowrap}
+.body{padding:24px 26px 28px}
+.q{font-size:21px;font-weight:600;margin:0 0 18px;line-height:1.35}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;font:16px/1.45 Inter,sans-serif;color:var(--ink);background:var(--panel);border:2px solid transparent;border-radius:12px;padding:14px 16px;cursor:pointer;min-height:48px}
+.opt:hover{border-color:var(--line)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.opt:disabled{cursor:default}
+textarea{width:100%;font:16px/1.5 Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-height:120px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.btn{font:600 16px Inter,sans-serif;border:0;border-radius:12px;padding:12px 20px;min-height:46px;cursor:pointer;color:var(--bg);background:var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,.opt:focus-visible,textarea:focus-visible,.tabs button:focus-visible{outline:3px solid #0a97d9;outline-offset:2px}
+.hint{font-size:14px;color:var(--soft)}
+.fb{margin-top:18px;border-radius:12px;padding:16px 18px;background:var(--panel)}
+.verdict{font-weight:700;font-size:18px;margin:0 0 8px}
+.verdict.ok{color:var(--ok)}.verdict.part{color:var(--part)}.verdict.bad{color:var(--bad)}
+.model{margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
+.chip.hit{border-color:var(--ok);color:var(--ok)}
+.chip.miss{border-color:var(--bad);color:var(--bad);border-style:dashed}
+.facts{margin:12px 0 0;padding-left:20px}
+.facts li{margin:4px 0}
+.prog{height:6px;background:var(--panel);border-radius:9px;margin-top:14px;overflow:hidden}
+.prog b{display:block;height:100%;background:var(--ink);width:0;transition:width .3s}
+.done h2{font:700 36px/1.1 Oswald,sans-serif;margin:0 0 6px}
+.missed{display:grid;gap:8px;margin:16px 0}
+.missed div{border-left:6px solid;padding:8px 12px;background:var(--panel);border-radius:0 10px 10px 0}
+.bankhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.bankhead input{font:16px Inter,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:min(100%,340px)}
+.bank{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px}
+.goal{border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.goal .top{padding:16px 20px}.goal .num{font-size:44px}.goal .tag{font-size:22px}
+.goal .body{padding:16px 20px 20px}
+.goal .stmt{font-weight:600;margin:0 0 8px}
+.goal .why{color:var(--soft);margin:0 0 10px;font-size:15px}
+.goal ul{margin:0;padding-left:18px;font-size:15px}
+.goal li{margin:6px 0}
+.goal .terms{margin-top:12px}
+.goal .terms span{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--panel);display:inline-block;margin:3px 4px 0 0}
+.note{font-size:14px;color:var(--soft);margin-top:24px}
+.rhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.pick{background:var(--panel);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.pickhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.pickbtns{margin-left:auto;display:flex;gap:6px}
+.mini{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:6px 12px;min-height:36px;cursor:pointer}
+.chipset{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.gchip{font:700 18px Oswald,sans-serif;border:2px solid var(--line);background:var(--bg);color:var(--soft);border-radius:10px;min-height:44px;cursor:pointer}
+.gchip.on{color:#fff;border-color:transparent}
+.gchip .sc{display:block;font:600 11px Inter,sans-serif;opacity:.85;line-height:1}
+.gchip.cur{outline:3px solid var(--ink);outline-offset:2px}
+.rounds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.rounds .rtile{font-family:Inter,sans-serif;text-align:left;cursor:pointer;background:var(--panel);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--soft);border:2px solid transparent}
+.rounds .rtile b{display:block;color:var(--ink);font-size:15px}
+.rounds .rtile:hover{border-color:var(--line)}
+.rounds .rtile.on{border-color:var(--ink)}
+.rounds em{font-style:normal}.rounds .ls{display:none}
+.rounds .rtile.done{opacity:.6}
+.target{font-size:20px;line-height:1.7;margin:0 0 16px;font-weight:500}
+.target .gap{display:inline-block;border-bottom:2px solid var(--soft);color:transparent;min-width:1.5em;line-height:1.2;user-select:none}
+.target .mem{color:var(--soft);font-style:italic;font-weight:400}
+.diff{font-size:17px;line-height:1.8;margin:8px 0 0}
+.diff .w-ok{color:var(--ok)}
+.diff .w-miss{color:var(--bad);text-decoration:underline wavy;font-weight:600}
+.diff .w-extra{color:var(--part);text-decoration:line-through}
+.rdone{text-align:left}
+@media(max-width:600px){.rounds{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.rounds .rtile{padding:6px;font-size:12px;text-align:center}.rounds .rtile span{display:none}.rounds .lf{display:none}.rounds .ls{display:inline;font:700 18px Oswald,sans-serif}.rounds .rtile{text-align:center}.target{font-size:18px}}
+.hints{margin:0 0 16px;display:grid;gap:8px}
+.hints p{margin:0;font-size:15px;background:color-mix(in srgb,var(--part) 10%,var(--bg));border-left:4px solid var(--part);padding:8px 12px;border-radius:0 8px 8px 0}
+.hintbtn{font:600 14px Inter,sans-serif;border:1px dashed var(--part);color:var(--part);background:transparent;border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer;margin:-6px 0 16px}
+.hintbtn:disabled{opacity:.45;cursor:default}
+@media(max-width:820px){.practice{grid-template-columns:minmax(0,1fr)}.side{position:static;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}.legend{margin-top:0}}
+@media(max-width:480px){.top{padding:16px 18px;gap:12px}.num{font-size:48px}.tag{font-size:21px}.body{padding:18px}.q{font-size:19px}.kind{display:none}}
+.tabs button{white-space:nowrap}
+@media(max-width:480px){.tabs{width:100%}.tabs button{flex:1;padding:10px 6px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<div><h1>SDG Practice</h1><p class="sub">All 17 goals, tagline and goal statement each. New order and question types every time you open it.</p></div>
+<div class="tabs" role="tablist"><button id="tabP" role="tab" aria-selected="true">Practice</button><button id="tabR" role="tab" aria-selected="false">Retype</button><button id="tabS" role="tab" aria-selected="false">Stats</button><button id="tabB" role="tab" aria-selected="false">Fact bank</button></div>
+</div></header>
+
+<main class="band" style="padding-top:0">
+<section id="viewP" class="wrap practice">
+<div class="side">
+<div class="wheel" id="wheel"></div>
+<div class="legend"><span><i style="background:var(--ink)"></i>Correct</span><span><i style="background:#9aa5b1"></i>Missed</span><span><i style="background:var(--panel);border:1px solid var(--line)"></i>To do</span></div>
+</div>
+<div><div class="card" id="card"></div><div class="prog"><b id="bar"></b></div></div>
+</section>
+<section id="viewR" class="wrap" hidden>
+<div class="rhead"><div><p class="sub" style="margin:0">Type each SDG's tagline and goal statement. 5 rounds through the goals you pick (tap a round to jump to it): copy it, then more words disappear each round, then type it from memory.</p></div><button class="btn ghost" id="rReset">Start over</button></div>
+<div class="pick"><div class="pickhead"><b>Goals to practice</b><span class="hint" id="rPickInfo"></span><span class="pickbtns"><button class="mini" id="rMode">Pick several</button><button class="mini" id="rAll">All</button><button class="mini" id="rNone">Clear</button></span></div><div class="chipset" id="rChips"></div><div class="row" style="margin-top:10px"><button class="btn" id="rStart">Start with these</button><span class="hint" id="rPickNote"></span></div></div>
+<div class="rounds" id="rRounds"></div>
+<div class="card" id="rCard"></div>
+<div class="prog"><b id="rBar"></b></div>
+</section>
+<section id="viewS" class="wrap" hidden>
+<div class="rhead"><p class="sub" style="margin:0">For each SDG: 3 easy statistics, then 2 targets, in order from SDG 1 to 17. Tap a goal to restart its 5 questions from the first one.</p><button class="btn ghost" id="sReset">Start over</button></div>
+<div class="pick"><div class="pickhead"><b>Goals</b><span class="hint" id="sInfo"></span></div><div class="chipset" id="sChips"></div></div>
+<div class="card" id="sCard"></div>
+<div class="prog"><b id="sBar"></b></div>
+</section>
+<section id="viewB" class="wrap" hidden>
+<div class="bankhead"><p class="sub" style="margin:0">Facts, targets and indicators for each goal, to use in essays. Figures are from the UN SDG Reports 2025 and 2026.</p><input id="search" type="search" placeholder="Search a goal or term"></div>
+<div class="bank" id="bank"></div>
+</section>
+</main>
+
+<script>
+{
+const G=[
+{n:1,c:"#E5243B",tag:"No Poverty",s:"End poverty in all its forms everywhere.",
+tk:[["poverty","poor"]],
+k:[["end","eradicat","eliminat","\\bno\\b","zero","rid of","stop","abolish"],["povert","poor"],["all (its )?forms","every form","all kinds","all types","forms"],["everywhere","world","global","all places","all countries"]],kl:["end","poverty","all its forms","everywhere"],
+why:"Poverty means more than low income: it is lack of food, health care, schooling and safety.",
+f:["Target 1.1: eradicate extreme poverty, measured by people living below the international poverty line of $3.00 a day (indicator 1.1.1).","About 826 million people, 10% of the world, still live in extreme poverty in 2026; the share fell only 3 points since 2015.","About 9% are projected to remain in extreme poverty in 2030, so the goal will be missed.","Target 1.3: social protection for all (1.3.1). Coverage rose from 42.8% (2015) to 52.4% (2023), but 3.8 billion people still have none.","Only 28.2% of children get family benefits and 16.7% of unemployed people get unemployment benefits (2023).","Working poverty: 284 million employed people (7.9%) lived in extreme poverty in 2025, about 40% in sub-Saharan Africa and the LDCs.","Target 1.2 halves poverty by national definitions; 1.4 gives equal rights to land and basic services; 1.5 builds resilience to disasters."],
+t:["extreme poverty","international poverty line","social protection","working poverty","resilience"]},
+{n:2,c:"#DDA63A",tag:"Zero Hunger",s:"End hunger, achieve food security and improved nutrition and promote sustainable agriculture.",
+tk:[["hunger","hungry","starv"]],
+k:[["end","eliminat","zero","eradicat","rid of","stop"],["hunger","hungry","starv"],["food secur","secure food","access to food"],["nutrition","nourish","malnutrition","diet"],["agricultur","farming","farms"],["sustainab"]],kl:["end","hunger","food security","nutrition","agriculture","sustainable"],
+why:"Hunger harms health, learning and work, and conflict, climate shocks and prices keep it high.",
+f:["Target 2.1: end hunger and ensure access to safe, nutritious food (2.1.1 prevalence of undernourishment; 2.1.2 food insecurity).","645 million people, 7.8% of the world, were chronically undernourished in 2025.","2.1 billion people (25.8%) faced moderate or severe food insecurity in 2025, 527 million more than in 2015.","Target 2.2: end all forms of malnutrition. Stunting in children under 5 fell to 23.2% and wasting to 6.6% in 2024.","Target 2.3 doubles the productivity and incomes of small-scale food producers; 2.4 builds sustainable, resilient food systems.","Target 2.c: food price anomalies (2.c.1). 15.3% of countries had high food prices in 2024, but 31.6% of LDCs.","Agriculture's share of government spending fell from 2.09% (2015) to 1.83% (2024)."],
+t:["undernourishment","food insecurity","stunting","wasting","small-scale producers","food prices"]},
+{n:3,c:"#4C9F38",tag:"Good Health and Well-being",s:"Ensure healthy lives and promote well-being for all at all ages.",
+tk:[["health"],["well.?being","wellness"]],
+k:[["ensure","guarantee","make sure"],["healthy","health"],["well.?being","wellness"],["all ages","every age","ages","lifelong","young and old"],["\\ball\\b","everyone","everybody"]],kl:["ensure","healthy lives","well-being","all ages","for all"],
+why:"Health underpins every other goal: sick people cannot learn, work or escape poverty.",
+f:["Target 3.1: cut maternal mortality below 70 per 100,000 live births. The ratio was 197 in 2023 (228 in 2015); about 260,000 women died.","Target 3.2: end preventable deaths of newborns and children under 5. Under-5 mortality was 37.4 per 1,000 in 2024; 4.9 million children died.","Neonatal mortality was 17.2 per 1,000 live births in 2024 (target: 12 or less).","Target 3.3: end AIDS, TB and malaria. 1.3 million new HIV infections (2024), 282 million malaria cases, and 10.7 million people fell ill with TB.","Target 3.8: universal health coverage. The UHC index reached 71 (2023), but 4.6 billion people lacked essential health services.","Out-of-pocket health costs pushed 2.1 billion people into financial hardship in 2022.","Target 3.b vaccines: DTP3 coverage stuck at 85% (2024); 14.3 million children got no vaccines at all."],
+t:["maternal mortality","under-5 mortality","universal health coverage","HIV","malaria","tuberculosis","vaccination"]},
+{n:4,c:"#C5192D",tag:"Quality Education",s:"Ensure inclusive and equitable quality education and promote lifelong learning opportunities for all.",
+tk:[["quality"],["educat","school"]],
+k:[["inclusive","include"],["equitable","equal","fair"],["quality"],["educat","school"],["lifelong","life.?long","throughout life"],["learning","learn"],["\\ball\\b","everyone","everybody"]],kl:["inclusive","equitable","quality education","lifelong","learning opportunities","for all"],
+why:"Education is the main path out of poverty and drives health, gender equality and growth.",
+f:["Target 4.1: free, equitable, quality primary and secondary education (4.1.1 proficiency; 4.1.2 completion).","273 million children and youth were out of school in 2024 (16.8%), barely down from 17.4% in 2015.","Completion rates (2024): primary 88%, lower secondary 78%, upper secondary 61%. In sub-Saharan Africa only 28% finish upper secondary.","Only 58% of students reach minimum reading proficiency and 44% in math by the end of primary (2019).","Target 4.c: qualified teachers. About one fifth of teachers lack minimum qualifications; 30 to 40% in sub-Saharan Africa.","Target 4.a: school facilities. Over one fifth of primary schools lack electricity, drinking water or sanitation; over half in LDCs have no electricity.","Target 4.5 eliminates gender gaps; 4.6 ensures youth and adult literacy."],
+t:["completion rate","minimum proficiency","out-of-school","qualified teachers","lifelong learning"]},
+{n:5,c:"#FF3A21",tag:"Gender Equality",s:"Achieve gender equality and empower all women and girls.",
+tk:[["gender","sex"],["equal"]],
+k:[["achiev","reach","attain"],["gender","sex"],["equal"],["empower"],["women","woman","female"],["girls","girl"]],kl:["achieve","gender equality","empower","women","girls"],
+why:"Half the world's people are held back by violence, unpaid work and unequal laws.",
+f:["Target 5.1: end discrimination (5.1.1 legal frameworks). Of 131 countries, only 44% ban both direct and indirect discrimination.","Target 5.2: end violence. Nearly 1 in 3 women (840 million) has faced physical or sexual violence; 11% faced intimate partner violence in the past year (2023).","Target 5.3: end child marriage and FGM. Nearly 1 in 5 young women married before 18; at least 230 million women and girls have undergone FGM.","Target 5.5: women's leadership. Women hold 27.4% of parliament seats (2026) and 30.5% of management jobs (2025).","At the current pace, equal representation in management would take more than 50 years.","Target 5.a: land rights. In 68 of 78 countries, fewer than half of women in farming households own or securely hold land.","Target 5.4 values unpaid care and domestic work."],
+t:["discrimination","intimate partner violence","child marriage","female genital mutilation","women in parliament","unpaid care work"]},
+{n:6,c:"#26BDE2",tag:"Clean Water and Sanitation",s:"Ensure availability and sustainable management of water and sanitation for all.",
+tk:[["water"],["sanitation","toilet","hygiene"]],
+k:[["ensure","guarantee"],["availab","access","provide"],["sustainab"],["manag"],["water"],["sanitation","toilet","hygiene"],["\\ball\\b","everyone"]],kl:["ensure","availability","sustainable management","water","sanitation","for all"],
+why:"Unsafe water and sanitation spread disease and cost women and girls hours of collection each day.",
+f:["Target 6.1: safe, affordable drinking water (6.1.1). 74% had safely managed water in 2024, up from 68% in 2015, so about 1 in 4 still lack it.","Target 6.2: sanitation and hygiene, ending open defecation (6.2.1). Safely managed sanitation rose from 48% to 58%; basic hygiene from 66% to 80%.","Open defecation fell by 429 million people, but low-income countries have four times the global rate.","Target 6.4: water-use efficiency rose 24%, from $17.4 to $21.5 per cubic meter (2015 to 2023).","Water stress (6.4.2) averaged 18% in 2023; about 10% of people live in countries with high or critical stress.","Target 6.5: integrated water resources management scored 57/100 in 2023 (49 in 2017); only 43 countries have operational transboundary arrangements.","Target 6.3 halves untreated wastewater; 6.6 protects water-related ecosystems."],
+t:["safely managed","open defecation","water stress","water-use efficiency","IWRM","transboundary"]},
+{n:7,c:"#FCC30B",tag:"Affordable and Clean Energy",s:"Ensure access to affordable, reliable, sustainable and modern energy for all.",
+tk:[["affordabl","cheap"],["clean","renewabl"],["energ","electric"]],
+k:[["access"],["affordabl","cheap"],["reliabl"],["sustainab","clean","renewabl","green"],["modern"],["energ","electric","power"],["\\ball\\b","everyone"]],kl:["access","affordable","reliable","sustainable","modern energy","for all"],
+why:"Energy powers clinics, schools, water pumps and jobs.",
+f:["Target 7.1: universal access (7.1.1 electricity; 7.1.2 clean cooking). Global access reached about 92% in 2024.","655 million people still live without electricity; sub-Saharan Africa holds about 86% of them.","Around 2 billion people still cook with polluting fuels like wood and charcoal, causing household air pollution.","Target 7.2: renewables (7.2.1) supply over 30% of electricity but only 18.0% of total final energy consumption (2023).","Target 7.3: double the rate of energy-efficiency improvement (7.3.1); energy intensity improved only 1.5% in 2023.","Target 7.a: international public flows to developing countries were only $24.6 billion in 2024; flows to LDCs fell 11% to $3.7 billion.","Distributed renewables such as mini-grids and solar home systems are key to reaching the last mile."],
+t:["universal access","clean cooking","renewable share","energy intensity","mini-grids"]},
+{n:8,c:"#A21942",tag:"Decent Work and Economic Growth",s:"Promote sustained, inclusive and sustainable economic growth, full and productive employment and decent work for all.",
+tk:[["decent"],["work","job"],["econom"],["growth","grow"]],
+k:[["promot","encourag"],["sustain"],["inclusive"],["econom"],["growth","grow"],["employment","employ","jobs"],["productive","full"],["decent work","decent"]],kl:["sustained","inclusive","economic growth","full and productive employment","decent work"],
+why:"Growth only reduces poverty when it creates safe, fairly paid, formal jobs.",
+f:["Target 8.1: at least 7% annual GDP growth in the least developed countries (8.1.1).","Target 8.3: informality. 57.8% of workers, over 2 billion people, were in informal employment in 2024; about 9 in 10 in LDCs.","Target 8.5: full employment and equal pay. Global unemployment hit a record low of 5.0% in 2024.","Youth unemployment was 12.9% in 2024, about three times the adult rate.","Target 8.6: 259 million young people, 1 in 5, were not in education, employment or training (NEET) in 2024; young women about twice as likely.","Target 8.7: end child labour. About 138 million children were in child labour in 2024, 54 million in hazardous work, so the 2025 target was missed.","Target 8.2 raises labour productivity; 8.8 protects labour rights and safe workplaces."],
+t:["decent work","informal employment","unemployment","NEET","child labour","productivity"]},
+{n:9,c:"#FD6925",tag:"Industry, Innovation and Infrastructure",s:"Build resilient infrastructure, promote inclusive and sustainable industrialization and foster innovation.",
+tk:[["industr"],["innovat"],["infrastruct"]],
+k:[["build","develop"],["resilien"],["infrastruct"],["inclusive"],["sustainab"],["industri"],["innovat"],["foster","promot","encourag"]],kl:["resilient infrastructure","inclusive","sustainable industrialization","foster innovation"],
+why:"Roads, power, factories and the Internet turn people and resources into jobs and income.",
+f:["Target 9.2: double industry's share of GDP in LDCs (9.2.1). Manufacturing value added per person was about $159 in LDCs vs $5,052 in Europe and Northern America (2022).","Target 9.3: only 32.7% of small firms worldwide, and 19.1% in sub-Saharan Africa, have a loan or line of credit.","Target 9.4: clean industry. CO2 emissions from energy and industry hit a record 37.6 gigatons in 2024.","Target 9.5: R&D spending reached 1.92% of global GDP and 1,486 researchers per million people (2023).","Target 9.c: 5G covers 55% of the world but only 4% of people in low-income countries; 12% of people in LDCs have no mobile broadband.","Target 9.b: medium- and high-tech industries are 47% of manufacturing worldwide but about 14% in sub-Saharan Africa.","Target 9.1: resilient infrastructure, such as rural access to all-season roads."],
+t:["manufacturing value added","small-scale industries","R&D","mobile broadband","medium and high-tech"]},
+{n:10,c:"#DD1367",tag:"Reduced Inequalities",s:"Reduce inequality within and among countries.",
+tk:[["reduc","less","lower"],["inequal","unequal"]],
+k:[["reduc","less","lower","decreas","cut"],["inequal","unequal","gap"],["within","inside"],["among","between"],["countr","nation"]],kl:["reduce","inequality","within","among countries"],
+why:"Where a person is born should not decide how much of the world's progress reaches them.",
+f:["Target 10.1: income growth of the bottom 40% faster than the national average (10.1.1). This happened in about 6 in 10 countries with data, but fewer than half of low- and lower-middle-income countries.","Target 10.3: equal opportunity. About 1 in 5 people reported discrimination (10.3.1), rising to 28% among persons with disabilities.","Target 10.4: the labour share of GDP fell from 52.9% (2015) to 52.3% (2024), so workers get a shrinking slice.","Target 10.7: safe migration. The world had 37.8 million refugees by mid-2024.","Target 10.c: cut remittance costs below 3%. Sending $200 home cost 6.7% on average in 2024, and 13.4% through banks.","Target 10.b: official development assistance reached $259 billion in 2023.","Target 10.6: a bigger voice for developing countries in global institutions."],
+t:["bottom 40%","discrimination","labour share","refugees","remittance costs"]},
+{n:11,c:"#FD9D24",tag:"Sustainable Cities and Communities",s:"Make cities and human settlements inclusive, safe, resilient and sustainable.",
+tk:[["sustainab"],["cit","urban"],["communit"]],
+k:[["cit","urban","human settlement","settlement","communit"],["inclusive"],["safe"],["resilien"],["sustainab"]],kl:["cities","human settlements","inclusive","safe","resilient","sustainable"],
+why:"Nearly 70% of people will live in cities by 2050, so how cities grow decides how most people live.",
+f:["Target 11.1: adequate, safe, affordable housing and slum upgrading (11.1.1). About 1.16 billion people, 1 in 4 urban residents, live in slums or informal settlements.","Housing costs take an average of 31% of income.","Target 11.2: only about 6 in 10 urban residents have convenient access to public transport (11.2.1).","Target 11.3 promotes sustainable urbanization and warns against urban sprawl (11.3.1, land consumption vs population growth).","Target 11.6: urban PM2.5 has stalled at 26.1 micrograms per cubic meter, about five times the WHO guideline.","Target 11.7: access to green and public spaces fell to 45.9% in 2025.","Targets 11.5 and 11.b: disaster risk reduction and resilience, since floods hit poor neighborhoods hardest."],
+t:["slums","informal settlements","public transport","urban sprawl","PM2.5","public space"]},
+{n:12,c:"#BF8B2E",tag:"Responsible Consumption and Production",s:"Ensure sustainable consumption and production patterns.",
+tk:[["responsib"],["consum"],["produc"]],
+k:[["ensure","guarantee"],["sustainab","responsib"],["consum"],["produc"],["pattern","system","habit"]],kl:["ensure","sustainable","consumption","production","patterns"],
+why:"The economy still runs on take, make, waste; this goal pushes toward a circular economy.",
+f:["Target 12.2: sustainable use of natural resources (12.2.1 material footprint). Domestic material consumption climbed to 14.2 tonnes per person.","Target 12.3: halve food waste. 1.05 billion tonnes of food, about 19%, was wasted in 2022, 60% of it by households.","Another 13.3% of food is lost after harvest (food loss).","Target 12.5: the world produced 65 million tonnes of e-waste in 2023 and formally recycled only about 24%.","Target 12.6: 96% of the world's 250 largest companies now publish sustainability reports.","Target 12.c: fossil fuel subsidies still totaled $921 billion in 2024.","Target 12.4 manages chemicals and hazardous waste safely."],
+t:["circular economy","material footprint","food waste","food loss","e-waste","fossil fuel subsidies"]},
+{n:13,c:"#3F7E44",tag:"Climate Action",s:"Take urgent action to combat climate change and its impacts.",
+tk:[["climat"],["action","act"]],
+k:[["urgent","immediate","now","quick"],["action","act","combat","fight","tackl"],["climat"],["chang","warming"],["impact","effect","consequen"]],kl:["urgent action","combat","climate change","its impacts"],
+why:"Warming hits poor coastal countries hardest, so they need both mitigation and adaptation.",
+f:["The Paris Agreement aims to keep warming well below 2 °C and pursue 1.5 °C.","2024 was likely the first calendar year above 1.5 °C; 2025 averaged about 1.43 °C above pre-industrial levels.","Atmospheric CO2 reached about 152% of pre-industrial levels, the highest in at least 2 million years.","Target 13.1: resilience. Disasters kill about 41,000 and affect about 123 million people each year (13.1.1).","141 countries now have disaster risk reduction strategies in line with the Sendai Framework (13.1.2), up from 56 in 2015.","Target 13.2: integrate climate into national policy through NDCs and National Adaptation Plans; tracked by total greenhouse gas emissions (13.2.2).","Target 13.a: the old $100 billion climate finance goal is replaced by at least $300 billion a year by 2035 (COP29), within a wider $1.3 trillion effort."],
+t:["Paris Agreement","mitigation","adaptation","Sendai Framework","NDCs","climate finance"]},
+{n:14,c:"#0A97D9",tag:"Life Below Water",s:"Conserve and sustainably use the oceans, seas and marine resources for sustainable development.",
+tk:[["life"],["below","under"],["water","ocean","sea"]],
+k:[["conserv","protect","preserv"],["sustainab"],["\\buse"],["ocean","seas?\\b","marine"],["resourc"],["development"]],kl:["conserve","sustainably use","oceans, seas","marine resources","sustainable development"],
+why:"The ocean feeds billions, supports about 58.5 million jobs and absorbs about 29% of CO2 emissions.",
+f:["Target 14.1: reduce marine pollution, including plastic debris and coastal eutrophication (14.1.1).","Target 14.3: ocean acidification (14.3.1). Average surface pH dropped from about 8.11 to 8.04 over 40 years, harming oysters, corals and shellfish.","Target 14.4: end overfishing and IUU fishing. 35.5% of assessed fish stocks were overfished in 2021; only 64.5% were sustainable (14.4.1).","Target 14.5: protect 10% of coastal and marine areas. The world reached about 10.01% in 2026, but only 1.66% of the high seas.","The newer 30x30 target aims to protect 30% of the ocean by 2030.","Target 14.6: the WTO Agreement on Fisheries Subsidies entered into force in September 2025.","Target 14.c: the High Seas Treaty (BBNJ Agreement) entered into force in January 2026, covering about two thirds of the ocean."],
+t:["ocean acidification","overfishing","IUU fishing","marine protected areas","High Seas Treaty","fisheries subsidies"]},
+{n:15,c:"#56C02B",tag:"Life on Land",s:"Protect, restore and promote sustainable use of terrestrial ecosystems, sustainably manage forests, combat desertification, and halt and reverse land degradation and halt biodiversity loss.",
+tk:[["life"],["land","terrestrial"]],
+k:[["protect","restor","conserv"],["terrestrial","land","ecosystem"],["forest"],["desert"],["degradation","degrad"],["biodiversit","species"],["halt","stop","reverse","combat"]],kl:["protect, restore","terrestrial ecosystems","forests","desertification","land degradation","biodiversity loss"],
+why:"Land ecosystems give food, water, medicine and livelihoods; losing them threatens economic security.",
+f:["Targets 15.1 and 15.2: conserve ecosystems and end deforestation (15.1.1 forest area). Forests fell from 33.3% of land in 1990 to 31.8%, a loss of 203.1 million hectares.","Net forest loss slowed to about 4.1 million hectares a year (2015 to 2025), but 10.9 million hectares are still cleared each year.","Indicator 15.1.2: protected coverage of Key Biodiversity Areas rose from 25% (2000) to 45% (2025), but has stalled since 2015.","Target 15.5: the Red List Index fell from 0.80 (1993) to below 0.75 (2025); more than 48,600 species are threatened with extinction.","Target 15.3: land degradation neutrality.","Target 15.6: the Nagoya Protocol on genetic resources is ratified by 142 countries and the EU.","Targets 15.7 and 15.9: stop wildlife trafficking and build biodiversity into planning under the Kunming-Montreal Global Biodiversity Framework."],
+t:["deforestation","Key Biodiversity Areas","Red List Index","land degradation neutrality","Kunming-Montreal"]},
+{n:16,c:"#00689D",tag:"Peace, Justice and Strong Institutions",s:"Promote peaceful and inclusive societies for sustainable development, provide access to justice for all and build effective, accountable and inclusive institutions at all levels.",
+tk:[["peace"],["justice"],["institution"]],
+k:[["peace"],["inclusive"],["societ"],["justice"],["effective","strong"],["accountab","transparent"],["institution"]],kl:["peaceful, inclusive societies","access to justice","effective, accountable","institutions"],
+why:"Without peace and fair institutions, progress on every other goal can be wiped out.",
+f:["Target 16.1: reduce violence. The homicide rate fell from 5.9 to 5.1 per 100,000 people (2015 to 2024).","Conflict-related civilian deaths were still 37,163 in 2025 (16.1.2), and 117 million people were forcibly displaced by mid-2025.","Target 16.3: rule of law and equal access to justice.","Target 16.5: about 17% of people paid or were asked for a bribe (16.5.1), rising to 27% in low-income countries.","Target 16.10: at least 5,307 human rights defenders, journalists and trade unionists were killed from 2015 to 2024; 141 countries have access-to-information laws.","Target 16.9: legal identity for all, including birth registration.","Target 16.a: 89 countries have national human rights institutions that fully meet the Paris Principles."],
+t:["homicide rate","forcibly displaced","rule of law","bribery","access to information","Paris Principles"]},
+{n:17,c:"#19486A",tag:"Partnerships for the Goals",s:"Strengthen the means of implementation and revitalize the Global Partnership for Sustainable Development.",
+tk:[["partner"],["goal"]],
+k:[["strength"],["means","implement"],["reviv","revitali","renew","strength"],["global","world"],["partner","cooperat"],["sustainable development","development"]],kl:["strengthen","means of implementation","revitalize","Global Partnership","sustainable development"],
+why:"It makes the other 16 possible, covering finance, technology, trade and data.",
+f:["Target 17.2: developed countries should give 0.7% of GNI as ODA. Instead ODA fell 23.1% in 2025 to $174.3 billion, only 0.26% of GNI.","Target 17.3: remittances (17.3.2) reached about $687 billion to low- and middle-income countries in 2024.","Target 17.4: developing countries' external debt hit a record $8.9 trillion, with $415.4 billion in interest paid in 2024.","Targets 17.6 and 17.8: nearly three quarters of the world uses the Internet, but only 34% in the LDCs.","Target 17.11: double LDCs' share of world exports. It only rose from 0.91% to 1.13%.","Target 17.18: only 80 countries have fully funded national statistical plans.","Shrinking aid and growing debt are now major threats to the whole 2030 Agenda."],
+t:["ODA","0.7% of GNI","remittances","debt sustainability","digital divide","statistical capacity"]}
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9.\s-]/g," ");
+function grade(text,groups){const t=norm(text);const hits=groups.map(g=>g.some(p=>new RegExp(p).test(t)));return {hits,score:hits.filter(Boolean).length/groups.length}}
+
+let st;
+function fresh(){
+  const qs=[];G.forEach(g=>{qs.push({g:g.n,a:"tag"});qs.push({g:g.n,a:"def"})});
+  const order=shuffle(qs);const off=Math.random()<.5?0:1;
+  order.forEach((q,i)=>{q.type=(i+off)%2?"fr":"mc";if(q.type==="mc"){const others=shuffle(G.filter(x=>x.n!==q.g)).slice(0,3).map(x=>x.n);q.opts=shuffle([q.g,...others])}});
+  return {qs:order,i:0,res:{},draft:""};
+}
+const KEY="sdg-practice-v1";
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||"null");return d&&d.qs?d:null}catch(e){return null}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const boot=d=>{st=d&&d.qs?d:(load()||fresh());render();drawWheel()};
+
+function drawWheel(){
+  const W=300,R=140,r=78,cx=150,cy=150;let svg=`<svg viewBox="0 0 ${W} ${W}" role="img" aria-label="Progress wheel">`;
+  const step=2*Math.PI/17;
+  G.forEach((g,k)=>{
+    const a0=-Math.PI/2+k*step+.012,a1=a0+step-.024,am=(a0+a1)/2;
+    ["tag","def"].forEach((part,h)=>{
+      const lo=h?a0:am,hi=h?am:a1;
+      const p=(rr,a)=>[cx+rr*Math.cos(a),cy+rr*Math.sin(a)];
+      const [x1,y1]=p(R,lo),[x2,y2]=p(R,hi),[x3,y3]=p(r,hi),[x4,y4]=p(r,lo);
+      const res=st.res[g.n+part];
+      const fill=res==null?"var(--panel)":res>=.6?g.c:"#9aa5b1";
+      svg+=`<path d="M${x1} ${y1}A${R} ${R} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r} ${r} 0 0 0 ${x4} ${y4}Z" fill="${fill}" stroke="var(--bg)" stroke-width="1.5"/>`;
+    });
+  });
+  const done=Object.keys(st.res).length,right=Object.values(st.res).filter(v=>v>=.6).length;
+  svg+=`<text x="150" y="146" text-anchor="middle" style="font:700 46px Oswald,sans-serif;fill:var(--ink)">${right}</text><text x="150" y="172" text-anchor="middle" style="font:500 14px Inter,sans-serif;fill:var(--soft)">correct · ${done} of 34 done</text></svg>`;
+  $("#wheel").innerHTML=svg;$("#bar").style.width=(done/34*100)+"%";
+}
+
+function hintsFor(q,g){
+  const w=g.tag.split(/\s+/);
+  if(q.a==="tag")return [
+    `Theme: ${g.why}`,
+    `It has ${w.length} word${w.length>1?"s":""}.`,
+    `Key term linked to this goal: “${g.t[0]}”.`,
+    `First letters: ${w.map(x=>/^[a-z]/i.test(x)?x[0]+"_".repeat(Math.max(x.replace(/[^a-z]/gi,"").length-1,0)):x).join(" ")}`,
+    `It starts with “${w[0]}”.`];
+  const k=g.kl,half=Math.ceil(k.length/2),sw=g.s.split(/\s+/);
+  return [
+    `Theme: ${g.why}`,
+    `The statement has ${k.length} key ideas and starts with “${sw[0]}”.`,
+    `First key idea: “${k[0]}”.`,
+    `Key ideas so far: ${k.slice(0,half).map(x=>"“"+x+"”").join(", ")}.`,
+    `Start of the statement: “${sw.slice(0,Math.ceil(sw.length/2)).join(" ")} …”`];
+}
+function factsList(g,n){return `<ul class="facts">${g.f.slice(0,n).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`}
+
+function render(){
+  const card=$("#card");save();
+  if(st.i>=st.qs.length){return renderDone()}
+  const q=st.qs[st.i],g=G[q.g-1],answered=st.res[q.g+q.a]!=null;
+  const prompt=q.a==="tag"?(q.type==="mc"?`Which is the tagline of SDG ${g.n}?`:`Write the tagline (short name) of SDG ${g.n}.`):(q.type==="mc"?`Which is the full goal statement of SDG ${g.n}?`:`Write the goal statement of SDG ${g.n}. Exact wording is not needed, just the main ideas.`);
+  let html=`<div class="top" style="background:${g.c}"><span class="num">${g.n}</span><span class="tag">${q.a==="def"?esc(g.tag):"SDG "+g.n}</span><span class="kind">${q.type==="mc"?"Multiple choice":"Free response"}</span></div><div class="body"><p class="hint">Question ${st.i+1} of 34</p><p class="q">${prompt}</p>`;
+  const hs=hintsFor(q,g),used=q.h||0;
+  if(used)html+=`<div class="hints">${hs.slice(0,used).map((x,i)=>`<p><b>Hint ${i+1}:</b> ${esc(x)}</p>`).join("")}</div>`;
+  if(!answered)html+=`<button class="hintbtn" id="hintBtn" ${used>=5?"disabled":""}>${used>=5?"No hints left":`Show a hint (${5-used} left)`}</button>`;
+  if(q.type==="mc"){
+    html+=`<div class="opts">${q.opts.map(n=>{const o=G[n-1];const txt=q.a==="tag"?o.tag:o.s;let cls="";if(answered){if(n===q.g)cls="right";else if(n===q.pick)cls="wrong"}return `<button class="opt ${cls}" data-n="${n}" ${answered?"disabled":""}>${esc(txt)}</button>`}).join("")}</div>${answered?"":`<p class="hint" style="margin:12px 0 0">Press 1 to 4 to pick · Enter for next</p>`}`;
+  }else{
+    html+=`<textarea id="fr" placeholder="Type your answer" ${answered?"disabled":""}>${esc(answered?(q.text||""):st.draft)}</textarea>`;
+    if(!answered)html+=`<div class="row"><button class="btn" id="check">Check</button><span class="hint">Enter to check · Shift + Enter for a new line</span></div>`;
+  }
+  if(answered)html+=feedback(q,g);
+  html+=`</div>`;card.innerHTML=html;
+  const hb=$("#hintBtn");if(hb)hb.onclick=()=>{q.h=Math.min((q.h||0)+1,5);const d=$("#fr")?$("#fr").value:null;if(d!=null)st.draft=d;render()};
+  if(q.type==="mc"&&!answered)card.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{q.pick=+b.dataset.n;st.res[q.g+q.a]=q.pick===q.g?1:0;render();drawWheel()});
+  if(q.type==="fr"&&!answered){const ta=$("#fr");ta.focus();ta.oninput=()=>{st.draft=ta.value;save()};ta.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.stopPropagation();check()}};$("#check").onclick=check}
+  const nx=$("#next");if(nx){nx.onclick=()=>{st.i++;st.draft="";render()};nx.focus()}
+  const ov=$("#override");if(ov)ov.onclick=()=>{st.res[q.g+q.a]=1;q.over=true;render();drawWheel()};
+}
+function check(){
+  const q=st.qs[st.i],g=G[q.g-1],text=$("#fr").value.trim();if(!text)return;
+  const groups=q.a==="tag"?g.tk:g.k;const {hits,score}=grade(text,groups);
+  q.text=text;q.hits=hits;st.res[q.g+q.a]=score;render();drawWheel();
+}
+function feedback(q,g){
+  const s=st.res[q.g+q.a];const ans=q.a==="tag"?g.tag:g.s;
+  let v,cls;
+  if(q.type==="mc"){v=s?"Correct.":"Not this time.";cls=s?"ok":"bad"}
+  else{v=q.over?"Marked correct.":s>=.6?"Got the idea.":s>=.35?"Partly there.":"Missing the main ideas.";cls=q.over||s>=.6?"ok":s>=.35?"part":"bad"}
+  let h=`<div class="fb"><p class="verdict ${cls}">${v}${q.h?` <span class="hint">(${q.h} hint${q.h>1?"s":""} used)</span>`:""}</p><p class="model"><b>${q.a==="tag"?"Tagline":"Goal statement"}:</b> ${esc(ans)}</p>`;
+  if(q.type==="fr"&&q.a==="def"&&q.hits){h+=`<div class="chips">${g.kl.map((l,i)=>`<span class="chip ${q.hits[i]?"hit":"miss"}">${q.hits[i]?"✓ ":"missing: "}${esc(l)}</span>`).join("")}</div>`}
+  if(q.a==="def")h+=`<p class="hint" style="margin:12px 0 0">Essay facts for SDG ${g.n}:</p>${factsList(g,3)}`;
+  h+=`<div class="row"><button class="btn" id="next">${st.i===33?"See results":"Next question"}</button>${q.type==="fr"&&!q.over&&s<.6?'<button class="btn ghost" id="override">I had it, mark correct</button>':""}</div></div>`;
+  return h;
+}
+function renderDone(){
+  const right=Object.values(st.res).filter(v=>v>=.6).length;
+  const miss=st.qs.filter(q=>(st.res[q.g+q.a]??0)<.6);
+  $("#card").innerHTML=`<div class="top" style="background:#19486A"><span class="num">${right}</span><span class="tag">of 34 correct</span></div><div class="body done"><h2>${right===34?"Every goal covered, every answer right.":"All 17 goals covered."}</h2><p class="hint">${miss.length?"Review these, then shuffle again.":"Shuffle again to get new question types."}</p><div class="missed">${miss.map(q=>{const g=G[q.g-1];return `<div style="border-color:${g.c}"><b>SDG ${g.n} ${q.a==="tag"?"tagline":"goal statement"}:</b> ${esc(q.a==="tag"?g.tag:g.s)}</div>`}).join("")}</div><button class="btn" id="again">Shuffle again</button></div>`;
+  $("#again").onclick=()=>{st=fresh();render();drawWheel();window.scrollTo(0,0)};
+}
+
+function renderBank(){
+  const term=($("#search").value||"").toLowerCase();
+  $("#bank").innerHTML=G.filter(g=>!term||(g.tag+" "+g.s+" "+g.f.join(" ")+" "+g.t.join(" ")+" sdg "+g.n).toLowerCase().includes(term)).map(g=>`<article class="goal"><div class="top" style="background:${g.c}"><span class="num">${g.n}</span><span class="tag">${esc(g.tag)}</span></div><div class="body"><p class="stmt">${esc(g.s)}</p><p class="why">${esc(g.why)}</p><ul>${g.f.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="terms">${g.t.map(x=>`<span>${esc(x)}</span>`).join("")}</div></div></article>`).join("")||`<p class="sub">No goal matches that search.</p>`;
+}
+$("#search").oninput=renderBank;renderBank();
+
+function tab(b){["P","R","S","B"].forEach(k=>{$("#view"+k).hidden=k!==b;$("#tab"+k).setAttribute("aria-selected",k===b)});if(b==="R")rRender();if(b==="S")sqRender()}
+$("#tabP").onclick=()=>tab("P");$("#tabR").onclick=()=>tab("R");$("#tabS").onclick=()=>tab("S");$("#tabB").onclick=()=>tab("B");
+/* ---------- Stats quiz ---------- */
+const SS=[
+[1,"About how many people live in extreme poverty?","About 1 in 10 people (over 800 million)",["About 1 in 2 people","About 1 in 100 people","About 1 in 4 people"]],
+[1,"What is the extreme poverty line?","$3 a day",["$30 a day","$10 a day","$1 a week"]],
+[1,"How much of the world has social protection (like pensions or child benefits)?","About half the world",["Almost everyone","About 1 in 10 people","Nobody"]],
+[2,"About how many people go hungry?","About 650 million (8% of the world)",["About 65 million (1%)","About 4 billion (50%)","About 6.5 billion (80%)"]],
+[2,"About how many people face moderate or severe food insecurity?","About 1 in 4 people (2 billion)",["About 1 in 100 people","About 3 in 4 people","About 1 in 1,000 people"]],
+[2,"About how many young children (under 5) are stunted, too short for their age?","About 1 in 4",["About 1 in 50","About 3 in 4","Almost none"]],
+[3,"About how many mothers die per 100,000 births today, versus the target of 70?","About 200",["About 20","About 70, the target is met","About 2,000"]],
+[3,"About how many children die before their 5th birthday each year?","About 5 million",["About 50,000","About 500,000","About 50 million"]],
+[3,"About how many people lack essential health services?","About 4.6 billion, more than half the world",["About 46 million, under 1%","About 460 million, 6%","Nobody, coverage is universal"]],
+[4,"About how many children and youth are out of school?","About 270 million",["About 27 million","About 2.7 billion","About 2.7 million"]],
+[4,"About how many young people finish upper secondary school?","About 6 in 10",["About 9 in 10","About 1 in 10","Everyone"]],
+[4,"About how many children can read at a basic level by the end of primary school?","About 6 in 10",["About 1 in 10","About 9 in 10","All of them"]],
+[5,"About how many women have faced physical or sexual violence?","About 1 in 3",["About 1 in 30","About 1 in 300","About 3 in 4"]],
+[5,"About what share of parliament seats do women hold?","About a quarter (27%)",["About half (50%)","About 5%","About three quarters (75%)"]],
+[5,"About how many young women were married before age 18?","About 1 in 5",["About 1 in 500","About 4 in 5","None, it is banned everywhere"]],
+[6,"About how many people have safely managed drinking water?","About 3 in 4",["About 1 in 4","Almost everyone","About 1 in 10"]],
+[6,"About how many people have safely managed sanitation (toilets)?","About 6 in 10",["About 9 in 10","About 1 in 10","Everyone"]],
+[6,"About how many people have basic handwashing facilities?","About 8 in 10",["About 2 in 10","About 5 in 10","Everyone"]],
+[7,"About how much of the world has electricity?","About 9 in 10 people (92%)",["About half (50%)","About 1 in 4 (25%)","Everyone (100%)"]],
+[7,"About how many people still have no electricity?","About 650 million, mostly in sub-Saharan Africa",["About 6.5 million, mostly in Europe","About 6.5 billion, almost everyone","About 65 million, mostly in Asia"]],
+[7,"About how many people still cook with wood, charcoal or other polluting fuels?","About 2 billion",["About 20 million","About 200 million","About 7 billion"]],
+[8,"About how many workers have informal jobs (no contract or protection)?","Almost 6 in 10",["About 1 in 10","About 1 in 100","Everyone"]],
+[8,"About how many young people are not in education, employment or training (NEET)?","About 1 in 5",["About 1 in 50","About 4 in 5","None"]],
+[8,"About how many children are in child labour?","About 138 million",["About 1.3 million","About 13 billion","Zero, it ended in 2025"]],
+[9,"About how much of world GDP is spent on research and development?","About 2%",["About 20%","About 50%","About 0.02%"]],
+[9,"How much of the world does 5G cover, and how much of low-income countries?","About half the world, but only 4% of low-income countries",["Everyone everywhere","About half the world and half of low-income countries","Only 4% of the world"]],
+[9,"How does manufacturing per person in the poorest countries compare with Europe and North America?","About 30 times lower ($160 vs $5,000)",["About the same","About twice as high","About 2 times lower"]],
+[10,"About how much does it cost to send money home, versus the 3% target?","About 7%",["About 0.7%","About 3%, the target is met","About 70%"]],
+[10,"About how many people say they faced discrimination in the past year?","About 1 in 5",["About 1 in 500","About 4 in 5","Nobody"]],
+[10,"About how many refugees are there in the world?","About 38 million",["About 3.8 million","About 380 million","About 3.8 billion"]],
+[11,"About how many city dwellers live in slums or informal settlements?","About 1 in 4 (over 1 billion people)",["About 1 in 40","About 3 in 4","Almost none"]],
+[11,"About what share of people will live in cities by 2050?","About 70%",["About 10%","About 30%","About 99%"]],
+[11,"How polluted is city air compared with the WHO safe limit?","About 5 times the limit",["Below the limit","About 50 times the limit","Exactly at the limit"]],
+[12,"About how much of the world's food is wasted?","About 1 in 5 portions (over 1 billion tonnes a year)",["About 1 in 50 portions","About 4 in 5 portions","Almost none"]],
+[12,"Who wastes most food?","Households, about 60%",["Farms, about 60%","Restaurants, about 90%","Supermarkets, about 90%"]],
+[12,"About how much e-waste gets formally recycled?","About 1 in 4 tonnes",["About 9 in 10 tonnes","All of it","About 1 in 400 tonnes"]],
+[13,"About how much warmer is the world now than before industrialization?","About 1.4 °C",["About 0.1 °C","About 4 °C","About 14 °C"]],
+[13,"What warming limit does the Paris Agreement aim for?","1.5 °C (well below 2 °C)",["5 °C","0.5 °C","10 °C"]],
+[13,"What is the new yearly climate finance goal for developing countries by 2035?","$300 billion a year",["$3 billion a year","$30 billion a year","$30 trillion a year"]],
+[14,"About how many fish stocks are overfished?","About 1 in 3",["About 1 in 30","About 9 in 10","None"]],
+[14,"About how much of the ocean is protected?","About 10%",["About 1%","About 50%","About 90%"]],
+[14,"About how much of the world's CO2 emissions does the ocean absorb?","About 30%",["About 3%","About 90%","None"]],
+[15,"About how much of the world's land is forest?","About a third",["About 3%","About two thirds","About 90%"]],
+[15,"About how much forest is lost (net) each year?","About 4 million hectares",["About 40 hectares","About 400 million hectares","None, forests are growing"]],
+[15,"About how many species are threatened with extinction?","Over 48,000",["About 48","About 480","Over 48 million"]],
+[16,"About how many people have been forced to flee their homes?","About 117 million",["About 1.1 million","About 11 billion","About 11,700"]],
+[16,"About how many people have paid or been asked for a bribe?","About 1 in 6",["About 1 in 600","About 5 in 6","Nobody"]],
+[16,"About how many murders are there per 100,000 people each year?","About 5",["About 50","About 500","About 0.05"]],
+[17,"How much aid should rich countries give, versus what they actually give?","0.7% of income target, but only about 0.26% given",["7% target, and 7% given","0.7% target, and 0.7% given","70% target, about 26% given"]],
+[17,"What happened to development aid (ODA) in 2025?","It fell by almost a quarter (23%)",["It doubled","It stayed the same","It rose by a quarter"]],
+[17,"About how many people in the poorest countries (LDCs) use the Internet?","About 1 in 3",["About 9 in 10","About 1 in 300","Everyone"]]
+];
+const ST={
+1:[["1.1","Eradicate extreme poverty (people living on less than $3 a day)"],["1.2","Halve the share of people in poverty by national definitions"],["1.3","Build social protection systems for all"],["1.5","Build the resilience of the poor to disasters and shocks"]],
+2:[["2.1","End hunger and ensure safe, nutritious food for all"],["2.2","End all forms of malnutrition, like stunting and wasting"],["2.3","Double the productivity and incomes of small-scale farmers"],["2.4","Make food production sustainable and resilient"]],
+3:[["3.1","Cut maternal deaths below 70 per 100,000 live births"],["3.2","End preventable deaths of newborns and children under 5"],["3.3","End the epidemics of AIDS, TB and malaria"],["3.8","Achieve universal health coverage"]],
+4:[["4.1","Free, quality primary and secondary education for all children"],["4.2","Quality early childhood development and pre-primary education"],["4.5","Eliminate gender disparities in education"],["4.c","Increase the supply of qualified teachers"]],
+5:[["5.1","End all discrimination against women and girls"],["5.2","Eliminate all violence against women and girls"],["5.3","End child marriage and female genital mutilation"],["5.5","Ensure women's full participation and leadership"]],
+6:[["6.1","Safe and affordable drinking water for all"],["6.2","Sanitation and hygiene for all, and end open defecation"],["6.3","Improve water quality and halve untreated wastewater"],["6.4","Use water more efficiently and tackle water scarcity"]],
+7:[["7.1","Universal access to affordable, reliable, modern energy"],["7.2","Increase the share of renewable energy"],["7.3","Double the rate of improvement in energy efficiency"],["7.a","Boost international cooperation and investment in clean energy"]],
+8:[["8.1","At least 7% GDP growth a year in the least developed countries"],["8.5","Full employment, decent work and equal pay for work of equal value"],["8.6","Reduce the share of youth not in education, employment or training"],["8.7","End forced labour, modern slavery and child labour"]],
+9:[["9.1","Build quality, reliable and resilient infrastructure"],["9.2","Double industry's share of GDP in the least developed countries"],["9.5","Boost scientific research and innovation"],["9.c","Universal, affordable Internet access in the least developed countries"]],
+10:[["10.1","Grow the incomes of the bottom 40% faster than the national average"],["10.3","Ensure equal opportunity and end discriminatory laws"],["10.7","Make migration safe, orderly and regular"],["10.c","Cut the cost of sending money home (remittances) below 3%"]],
+11:[["11.1","Safe, affordable housing for all and upgrade slums"],["11.2","Safe, affordable and sustainable transport for all"],["11.6","Reduce cities' environmental impact, like air quality and waste"],["11.7","Green and public spaces for all"]],
+12:[["12.2","Sustainable use of natural resources"],["12.3","Halve food waste per person"],["12.5","Cut waste through prevention, recycling and reuse"],["12.c","Phase out wasteful fossil fuel subsidies"]],
+13:[["13.1","Strengthen resilience and adaptation to climate disasters"],["13.2","Build climate action into national policies and plans"],["13.3","Improve climate education and awareness"],["13.a","Deliver climate finance to developing countries"]],
+14:[["14.1","Reduce marine pollution, including plastic"],["14.3","Minimize ocean acidification"],["14.4","End overfishing and illegal fishing"],["14.5","Protect at least 10% of coastal and marine areas"]],
+15:[["15.1","Conserve land and freshwater ecosystems"],["15.2","Manage forests sustainably and halt deforestation"],["15.5","Halt biodiversity loss and protect threatened species"],["15.7","End poaching and wildlife trafficking"]],
+16:[["16.1","Reduce all forms of violence and related deaths"],["16.3","Promote the rule of law and equal access to justice"],["16.5","Reduce corruption and bribery"],["16.9","Legal identity for all, including birth registration"]],
+17:[["17.2","Rich countries give 0.7% of national income as aid"],["17.4","Help developing countries keep debt sustainable"],["17.8","Expand technology and Internet access in poor countries"],["17.11","Double the least developed countries' share of world exports"]]
+};
+const STASK={1:["1.1","1.3"],2:["2.1","2.2"],3:["3.1","3.8"],4:["4.1","4.c"],5:["5.2","5.5"],6:["6.1","6.2"],7:["7.1","7.2"],8:["8.5","8.7"],9:["9.2","9.c"],10:["10.1","10.c"],11:["11.1","11.2"],12:["12.3","12.5"],13:["13.1","13.2"],14:["14.4","14.5"],15:["15.2","15.5"],16:["16.1","16.5"],17:["17.2","17.4"]};
+const SQ=[];G.forEach(g=>{SS.filter(q=>q[0]===g.n).forEach(q=>SQ.push([...q,"Statistic"]));STASK[g.n].forEach(code=>{const t=ST[g.n],c=t.find(x=>x[0]===code);SQ.push([g.n,`What does target ${code} aim for?`,c[1],t.filter(x=>x[0]!==code).map(x=>x[1]),"Target"])})});
+const SKEY="sdg-stats-v2";
+let sq;try{sq=JSON.parse(localStorage.getItem(SKEY)||"null")}catch(e){}
+const sqFresh=()=>({i:0,ans:{},ord:SQ.map(()=>shuffle([0,1,2,3]))});
+if(!sq||!sq.ord||sq.ord.length!==SQ.length)sq=sqFresh();
+const sqSave=()=>{try{localStorage.setItem(SKEY,JSON.stringify(sq))}catch(e){}};
+function sqRender(){
+  sqSave();
+  const right=Object.entries(sq.ans).filter(([k,v])=>v===0).length,done=Object.keys(sq.ans).length;
+  $("#sInfo").textContent=`${right} correct · ${done} of ${SQ.length} answered`;
+  $("#sBar").style.width=(done/SQ.length*100)+"%";
+  $("#sChips").innerHTML=G.map((g,k)=>{const qs=SQ.map((q,j)=>[q,j]).filter(([q])=>q[0]===g.n);const ok=qs.filter(([,j])=>sq.ans[j]===0).length,an=qs.filter(([,j])=>sq.ans[j]!=null).length;const cur=SQ[sq.i]&&SQ[sq.i][0]===g.n;
+    return `<button class="gchip ${an===5?"on":""} ${cur?"cur":""}" data-n="${g.n}" style="${an===5?"background:"+g.c:""}" title="${esc(g.tag)}: ${ok} of 5 right">${g.n}<small class="sc">${an?ok+"/5":""}</small></button>`}).join("");
+  $("#sChips").querySelectorAll(".gchip").forEach(b=>b.onclick=()=>{const n=+b.dataset.n;SQ.forEach((q,j)=>{if(q[0]===n){delete sq.ans[j];sq.ord[j]=shuffle([0,1,2,3])}});sq.i=SQ.findIndex(q=>q[0]===n);sqRender();$("#sCard").scrollIntoView({block:"start",behavior:"smooth"})});
+  const card=$("#sCard");
+  if(sq.i>=SQ.length){const miss=SQ.map((q,j)=>[q,j]).filter(([,j])=>sq.ans[j]!==0);
+    card.innerHTML=`<div class="top" style="background:#19486A"><span class="num">${right}</span><span class="tag">of ${SQ.length} correct</span></div><div class="body done"><h2>${miss.length?"Review these statistics.":"Every statistic right."}</h2><div class="missed">${miss.map(([q])=>{const g=G[q[0]-1];return `<div style="border-color:${g.c}"><b>SDG ${g.n}:</b> ${esc(q[1])} <b>${esc(q[2])}</b></div>`}).join("")}</div><button class="btn" id="sAgain">Start the stats again</button></div>`;
+    $("#sAgain").onclick=()=>{sq=sqFresh();sqRender();window.scrollTo({top:$("#viewS").offsetTop-8})};return}
+  const q=SQ[sq.i],g=G[q[0]-1],k=SQ.slice(0,sq.i+1).filter(x=>x[0]===q[0]).length,opts=[q[2],...q[3]],a=sq.ans[sq.i];
+  let h=`<div class="top" style="background:${g.c}"><span class="num">${g.n}</span><span class="tag">${esc(g.tag)}</span><span class="kind">${q[4]} · ${k} of 5</span></div><div class="body"><p class="hint">Question ${sq.i+1} of ${SQ.length}</p><p class="q">${esc(q[1])}</p><div class="opts">${sq.ord[sq.i].map((o,n)=>{let c="";if(a!=null){if(o===0)c="right";else if(o===a)c="wrong"}return `<button class="opt ${c}" data-o="${o}" ${a!=null?"disabled":""}>${esc(opts[o])}</button>`}).join("")}</div>`;
+  if(a!=null){h+=`<div class="fb"><p class="verdict ${a===0?"ok":"bad"}">${a===0?"Correct.":"Not this time."}</p><p class="model"><b>Answer:</b> ${esc(q[2])}</p><div class="row"><button class="btn" id="sNext">${sq.i===SQ.length-1?"See results":"Next question"}</button></div></div>`}
+  else h+=`<p class="hint" style="margin:12px 0 0">Press 1 to 4 to pick · Enter for next</p>`;
+  h+=`</div>`;card.innerHTML=h;
+  card.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(sq.ans[sq.i]!=null)return;sq.ans[sq.i]=+b.dataset.o;sqRender()});
+  const nx=$("#sNext");if(nx){nx.onclick=()=>{sq.i++;sqRender()};nx.focus({preventScroll:true})}
+}
+$("#sReset").onclick=()=>{sq=sqFresh();sqRender()};
+document.addEventListener("keydown",e=>{
+  if($("#viewS").hidden||e.repeat||e.isComposing||sq.i>=SQ.length)return;
+  const tg=e.target;if(tg&&(tg.tagName==="TEXTAREA"||tg.tagName==="INPUT"))return;
+  if(e.key==="Enter"&&sq.ans[sq.i]!=null){e.preventDefault();$("#sNext")?.click();return}
+  if(/^[1-4]$/.test(e.key)&&sq.ans[sq.i]==null){const b=document.querySelectorAll("#sCard .opt")[+e.key-1];if(b){e.preventDefault();b.click()}}
+});
+
+
+/* ---------- Retype drill ---------- */
+const RKEY="sdg-retype-v1",ROUNDS=[["Copy","full line shown",0],["Round 2","some words hidden",.3],["Round 3","half hidden",.55],["Round 4","most hidden",.8],["Memory","nothing shown",1]];
+const lineOf=g=>`${g.tag}: ${g.s}`;
+const words=t=>t.replace(/[-\u2013\u2014\/]/g," ").split(/\s+/).filter(Boolean);
+const clean=w=>w.toLowerCase().replace(/[^a-z0-9]/g,"");
+function rFresh(sel){
+  const masks=ROUNDS.map(([,,f])=>G.map(g=>{const n=words(lineOf(g)).length;if(f===0)return [];if(f===1)return "all";const k=Math.round(n*f);return shuffle([...Array(n).keys()]).slice(0,k)}));
+  return {r:0,i:0,masks,miss:[0,0,0,0,0],draft:"",checked:null,sel:(sel&&sel.length?sel:G.map((_,k)=>k)).slice().sort((x,y)=>x-y)};
+}
+const gi=()=>dr.sel[dr.i],NS=()=>dr.sel.length;
+let dr;try{dr=JSON.parse(localStorage.getItem(RKEY)||"null")}catch(e){}
+if(!dr||!dr.masks)dr=rFresh();if(!dr.sel||!dr.sel.length)dr.sel=G.map((_,k)=>k);
+let pick=new Set(dr.sel);
+let multi=false;
+function rPickRender(){
+  const same=pick.size===dr.sel.length&&dr.sel.every(k=>pick.has(k));const cur=dr.r<5?gi():-1;const set=multi?pick:new Set(dr.sel);
+  $("#rChips").innerHTML=G.map((g,k)=>`<button class="gchip ${set.has(k)?"on":""} ${!multi&&k===cur?"cur":""}" data-k="${k}" style="${set.has(k)?"background:"+g.c:""}" aria-pressed="${set.has(k)}" title="${esc(g.tag)}">${g.n}</button>`).join("");
+  $("#rChips").querySelectorAll(".gchip").forEach(b=>b.onclick=()=>{const k=+b.dataset.k;
+    if(multi){pick.has(k)?pick.delete(k):pick.add(k);rPickRender();return}
+    if(!dr.sel.includes(k)){dr.sel.push(k);dr.sel.sort((x,y)=>x-y)}
+    if(dr.r>=5)dr.r=0;dr.i=dr.sel.indexOf(k);dr.draft="";dr.checked=null;dr.tried=false;rRender();
+    $("#rCard").scrollIntoView({block:"start",behavior:"smooth"});setTimeout(()=>$("#rIn")&&$("#rIn").focus({preventScroll:true}),50)});
+  $("#rMode").textContent=multi?"Done picking":"Pick several";
+  $("#rAll").hidden=$("#rNone").hidden=!multi;$("#rStart").hidden=!multi;
+  $("#rPickInfo").textContent=multi?`${pick.size} selected · ${pick.size*5} lines over 5 rounds`:`Tap a goal to write it now · practicing ${dr.sel.length} goal${dr.sel.length>1?"s":""}`;
+  $("#rStart").disabled=!pick.size||same;$("#rStart").style.opacity=$("#rStart").disabled?.45:1;
+  $("#rPickNote").textContent=!multi?"":!pick.size?"Pick at least one goal.":same?"These are the goals you are practicing now.":"Starting resets your progress in this tab."}
+$("#rMode").onclick=()=>{multi=!multi;pick=new Set(dr.sel);rPickRender()};
+$("#rAll").onclick=()=>{pick=new Set(G.map((_,k)=>k));rPickRender()};$("#rNone").onclick=()=>{pick=new Set();rPickRender()};$("#rStart").onclick=()=>{if(!pick.size)return;dr=rFresh([...pick]);multi=false;rRender()};
+const rSave=()=>{try{localStorage.setItem(RKEY,JSON.stringify(dr))}catch(e){}};
+const SMALL=new Set("a an the and or of in on at to for its it all by with is are be everyone everybody every everywhere their them this that".split(" "));
+function lev(a,b){if(Math.abs(a.length-b.length)>4)return 9;const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+const same=(x,y)=>{if(x===y)return true;const L=Math.max(x.length,y.length);if(L<3)return false;if(x.length>=4&&y.length>=4&&x.slice(0,4)===y.slice(0,4))return true;if([...x].sort().join("")===[...y].sort().join(""))return true;return lev(x,y)<=Math.max(1,Math.floor(L*.34))};
+function bag(a,b){const used=new Array(b.length).fill(false),hit=new Array(a.length).fill(-1);
+  for(const exact of [true,false])a.forEach((w,i)=>{if(hit[i]>=0)return;const j=b.findIndex((x,k)=>!used[k]&&(exact?x===w:same(w,x)));if(j>=0){used[j]=true;hit[i]=j}});
+  return [...a.map((w,i)=>hit[i]>=0?["ok",i]:["miss",i]),...b.map((x,j)=>used[j]?null:["extra",j]).filter(Boolean)]}
+function lcs(a,b){const m=a.length,n=b.length,T=Array.from({length:m+1},()=>new Array(n+1).fill(0));for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)T[i][j]=same(a[i],b[j])?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);const ops=[];let i=0,j=0;while(i<m&&j<n){if(same(a[i],b[j])){ops.push(["ok",i]);i++;j++}else if(T[i+1][j]>=T[i][j+1]){ops.push(["miss",i]);i++}else{ops.push(["extra",j]);j++}}while(i<m)ops.push(["miss",i++]);while(j<n)ops.push(["extra",j++]);return ops}
+function rRender(){
+  rSave();
+  $("#rRounds").innerHTML=ROUNDS.map(([t,d],k)=>`<button class="rtile ${k===dr.r?"on":k<dr.r?"done":""}" data-r="${k}" aria-pressed="${k===dr.r}"><b><em class="lf">${t}</em><em class="ls">${k+1}</em></b><span>${d}</span></button>`).join("");
+  $("#rRounds").querySelectorAll(".rtile").forEach(b=>b.onclick=()=>{const k=+b.dataset.r;if(k===dr.r&&dr.i===0)return;dr.r=k;dr.i=0;dr.draft="";dr.checked=null;dr.tried=false;rRender()});
+  rPickRender();const total=NS()*5,done=dr.r*NS()+dr.i;$("#rBar").style.width=(Math.min(done,total)/total*100)+"%";
+  const card=$("#rCard");
+  if(dr.r>=5){card.innerHTML=`<div class="top" style="background:#19486A"><span class="num">${NS()*5}</span><span class="tag">lines typed</span></div><div class="body rdone"><h2 style="font:700 32px/1.1 Oswald,sans-serif;margin:0 0 10px">All 5 rounds done.</h2><p class="hint">Lines you had to retry or skip, by round: ${dr.miss.map((m,k)=>`${ROUNDS[k][0]} ${m}`).join(" · ")}</p><div class="row"><button class="btn" id="rAgain">Do all 5 rounds again</button></div></div>`;$("#rAgain").onclick=()=>{dr=rFresh(dr.sel);rRender()};return}
+  const g=G[gi()],ws=words(lineOf(g)),m=dr.masks[dr.r][gi()];
+  let tgt;
+  if(m==="all")tgt=`<span class="mem">Type the tagline and goal statement from memory.</span>`;
+  else{const hide=new Set(m);tgt=ws.map((w,k)=>hide.has(k)?`<span class="gap" aria-label="hidden word">${dr.r===3?"____":esc(w)}</span>`:esc(w)).join(" ")}
+  const ck=dr.checked;
+  let html=`<div class="top" style="background:${g.c}"><span class="num">${g.n}</span><span class="tag">${ROUNDS[dr.r][0]}</span><span class="kind">Line ${dr.i+1} of ${NS()}</span></div><div class="body">${dr.r===0?"":`<p class="hint" style="margin:0 0 6px">Format: Tagline: goal statement.</p>`}<p class="target">${tgt}</p>
+  <textarea id="rIn" placeholder="Type the tagline, a colon, then the goal statement" ${ck&&ck.ok?"disabled":""}>${esc(dr.draft)}</textarea>`;
+  if(ck){
+    html+=`<div class="fb"><p class="verdict ${ck.ok?"ok":"bad"}">${ck.ok?(ck.exact?"Perfect.":"Close enough, you got it."):`${ck.missN} key word${ck.missN===1?"":"s"} missing or wrong.`}</p>`;
+    if(!ck.exact)html+=`<p class="diff">${ck.html}</p><p class="hint" style="margin:6px 0 0">Key words only, any order. Green: right · red underlined: missing or wrong · orange crossed out: extra words.</p>`;
+    html+=`<p class="model" style="margin-top:8px"><b>Full line:</b> ${esc(lineOf(g))}</p><div class="row">${ck.ok?`<button class="btn" id="rNext">${dr.i===NS()-1?(dr.r===4?"Finish":"Next round"):"Next line"}</button>`:`<button class="btn" id="rRetry">Try again</button><button class="btn ghost" id="rSkip">Move on anyway</button>`}</div></div>`;
+  }else html+=`<div class="row"><button class="btn" id="rCheck">Check</button><span class="hint">Enter to check · capitals, punctuation, small words and typos don't count</span></div>`;
+  html+=`</div>`;card.innerHTML=html;
+  const ta=$("#rIn");
+  if(!(ck&&ck.ok)){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}
+  ta.oninput=()=>{dr.draft=ta.value;if(dr.checked&&!dr.checked.ok){dr.checked=null;rSave()}else rSave()};
+  ta.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.stopPropagation();if(dr.checked&&dr.checked.ok)rAdvance();else rCheck()}};
+  $("#rCheck")&&($("#rCheck").onclick=rCheck);
+  $("#rNext")&&($("#rNext").onclick=rAdvance,$("#rNext").focus());
+  $("#rRetry")&&($("#rRetry").onclick=()=>{dr.draft="";dr.checked=null;rRender()});
+  $("#rSkip")&&($("#rSkip").onclick=()=>{dr.miss[dr.r]++;rAdvance(true)});
+}
+function rCheck(){
+  const g=G[gi()],ws=words(lineOf(g)).filter(w=>clean(w)&&!SMALL.has(clean(w))),a=ws.map(clean),bw0=words(dr.draft).filter(w=>clean(w)&&!SMALL.has(clean(w))),bw=[];bw0.forEach(w=>{const c=clean(w);let k=-1;for(let j=0;j<a.length-1;j++)if(a[j]+a[j+1]===c){k=j;break}if(k>=0)bw.push(ws[k],ws[k+1]);else bw.push(w)});const b=bw.map(clean);
+  if(!b.length)return;
+  const ops=bag(a,b),orig=ws,bo=bw;
+  const missW=ops.filter(o=>o[0]==="miss").length,extraW=ops.filter(o=>o[0]==="extra").length;
+  const pass=(a.length-missW)/a.length>=.7&&extraW<=Math.max(3,Math.floor(a.length*.4));
+  const missN=pass?0:missW+extraW;
+  const html=ops.map(([t,k])=>t==="ok"?`<span class="w-ok">${esc(orig[k])}</span>`:t==="miss"?`<span class="w-miss">${esc(orig[k])}</span>`:`<span class="w-extra">${esc(bo[k])}</span>`).join(" ");
+  const first=dr.checked===null&&!dr.tried;
+  dr.checked={ok:pass,exact:!missW&&!extraW,missN:missW||missN,html};
+  if(missN&&!dr.tried){dr.tried=true;dr.miss[dr.r]++}
+  rRender();
+}
+function rAdvance(skipped){dr.draft="";dr.checked=null;dr.tried=false;dr.i++;if(dr.i>NS()-1){dr.i=0;dr.r++}rRender();window.scrollTo({top:$("#viewR").offsetTop-8})}
+$("#rReset").onclick=()=>{dr=rFresh(dr.sel);rRender()};
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="h"&&!e.metaKey&&!e.ctrlKey&&!(e.target&&/TEXTAREA|INPUT/.test(e.target.tagName))&&$("#hintBtn")&&!$("#hintBtn").disabled){e.preventDefault();$("#hintBtn").click();return}
+  if(e.repeat||e.isComposing||e.key!=="Enter"&&!/^[1-4]$/.test(e.key)||$("#viewP").hidden||!st||st.i>=st.qs.length)return;
+  const tg=e.target;if(tg&&(tg.tagName==="TEXTAREA"||tg.tagName==="INPUT"))return;
+  const q=st.qs[st.i],answered=st.res[q.g+q.a]!=null;
+  if(e.key==="Enter"&&answered){e.preventDefault();$("#next")?.click();return}
+  if(!answered&&q.type==="mc"&&e.key!=="Enter"){const b=document.querySelectorAll(".opt")[+e.key-1];if(b){e.preventDefault();b.click()}}
+});
+boot({});
+}
+</script>
+</body>
+</html>
